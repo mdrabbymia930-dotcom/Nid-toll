@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NID তথ্য এক্সট্রাক্টর ও কুইক কপি টুল</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0; }
+        .header { background-color: #007958; color: white; padding: 20px 15px; display: flex; justify-content: space-between; align-items: center; }
+        .header h2 { margin: 0; font-size: 18px; }
+        .header p { margin: 5px 0 0; font-size: 12px; opacity: 0.9; }
+        .upload-btn { background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .container { padding: 15px; max-width: 500px; margin: auto; }
+        .status { text-align: center; color: #007958; font-weight: bold; margin-bottom: 10px; font-size: 14px; }
+        .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); margin-bottom: 12px; }
+        label { display: block; font-size: 13px; color: #444; margin-bottom: 6px; font-weight: 600; }
+        .input-group { display: flex; gap: 8px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; font-weight: 500; color: #222; }
+        .copy-btn { background-color: #00895c; color: white; border: none; padding: 10px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; white-space: nowrap; }
+        .copy-btn:active { background-color: #005a3c; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h2>NID তথ্য এক্সট্রাক্টর ও কুইক কপি টুল</h2>
+        <p>বাংলাদেশ জাতীয় পরিচয়পত্র থেকে স্বয়ংক্রিয়ভাবে তথ্য সংগ্রহ ও কপি করুন</p>
+    </div>
+    <label class="upload-btn">
+        ↻ নতুন ছবি
+        <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="processImage(event)">
+    </label>
+</div>
+
+<div class="container">
+    <div id="status" class="status">উপরের 'নতুন ছবি' বাটনে চাপ দিয়ে NID কার্ডের ছবি দিন</div>
+
+    <div class="card">
+        <label>নাম (বাংলা)</label>
+        <div class="input-group">
+            <input type="text" id="name_bn">
+            <button class="copy-btn" onclick="copyText('name_bn', this)">❐ কপি করুন</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Name (English)</label>
+        <div class="input-group">
+            <input type="text" id="name_en">
+            <button class="copy-btn" onclick="copyText('name_en', this)">❐ কপি করুন</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>পিতার নাম</label>
+        <div class="input-group">
+            <input type="text" id="father">
+            <button class="copy-btn" onclick="copyText('father', this)">❐ কপি করুন</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>মাতার নাম</label>
+        <div class="input-group">
+            <input type="text" id="mother">
+            <button class="copy-btn" onclick="copyText('mother', this)">❐ কপি করুন</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>জন্ম তারিখ (DD/MM/YYYY)</label>
+        <div class="input-group">
+            <input type="text" id="dob">
+            <button class="copy-btn" onclick="copyText('dob', this)">❐ কপি করুন</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>এনআইডি নম্বর</label>
+        <div class="input-group">
+            <input type="text" id="nid">
+            <button class="copy-btn" onclick="copyText('nid', this)">❐ কপি করুন</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function processImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const status = document.getElementById('status');
+        status.innerText = "ছবি থেকে তথ্য পড়া হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...";
+
+        try {
+            const result = await Tesseract.recognize(file, 'ben+eng');
+            const text = result.data.text;
+            extractFields(text);
+            status.innerText = "তথ্য সংগ্রহ সম্পন্ন হয়েছে!";
+        } catch (error) {
+            status.innerText = "দুঃখিত, ছবিটি পড়া সম্ভব হয়নি। পরিষ্কার ছবি দিন।";
+        }
+    }
+
+    function extractFields(text) {
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        
+        lines.forEach((line) => {
+            if (line.includes('নাম:') || line.includes('নাম :')) {
+                document.getElementById('name_bn').value = line.split(':')[1]?.trim() || '';
+            }
+            if (line.includes('Name:')) {
+                document.getElementById('name_en').value = line.split(':')[1]?.trim() || '';
+            }
+            if (line.includes('পিতা:') || line.includes('পিতা :')) {
+                document.getElementById('father').value = line.split(':')[1]?.trim() || '';
+            }
+            if (line.includes('মাতা:') || line.includes('মাতা :')) {
+                document.getElementById('mother').value = line.split(':')[1]?.trim() || '';
+            }
+        });
+
+        const dobMatch = text.match(/(\d{2}\s+[A-Za-z]{3}\s+\d{4})|(\d{2}\/\d{2}\/\d{4})/);
+        if (dobMatch) document.getElementById('dob').value = dobMatch[0];
+
+        const nidMatch = text.replace(/\s+/g, '').match(/\d{10,17}/);
+        if (nidMatch) document.getElementById('nid').value = nidMatch[0];
+    }
+
+    function copyText(id, btn) {
+        const input = document.getElementById(id);
+        if (!input.value) return;
+        navigator.clipboard.writeText(input.value);
+        const original = btn.innerText;
+        btn.innerText = "✓ কপি হয়েছে";
+        btn.style.backgroundColor = "#28a745";
+        setTimeout(() => {
+            btn.innerText = original;
+            btn.style.backgroundColor = "#00895c";
+        }, 1500);
+    }
+</script>
+
+</body>
+</html>
